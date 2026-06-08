@@ -3,14 +3,18 @@
 3-tier app to test the Docker plugin's network tab.
 
 ```
-browser → nginx:80 → api:3000 → redis:6379
+browser → gateway:8080 → api:3000 → redis:6379
 ```
+
+- **gateway** — Go HTTP server, proxies requests to api
+- **api** — Node.js, reads/writes a redis counter
+- **redis** — stores the hit counter
 
 ## Build the images
 
 ```bash
-cd api   && docker build -t network-test-api .
-cd nginx && docker build -t network-test-nginx .
+cd gateway && docker build -t network-test-gateway .
+cd api     && docker build -t network-test-api .
 ```
 
 ## Test via the dashboard (manual steps)
@@ -24,34 +28,36 @@ Run container → image: `redis:alpine`, name: `redis`, network: `app-net`
 ### 3. Run the api
 Run container → image: `network-test-api`, name: `api`, network: `app-net`
 
-### 4. Run nginx
-Run container → image: `network-test-nginx`, name: `nginx`, network: `app-net`, port: `8080:80`
+### 4. Run gateway
+Run container → image: `network-test-gateway`, name: `gateway`, network: `app-net`, port: `8080:8080`
 
 ### 5. Verify connectivity
+
 ```bash
-# nginx root
+# gateway root
 curl http://localhost:8080/
 
-# api health (via nginx proxy)
-curl http://localhost:8080/api/health
+# api health (via gateway proxy)
+curl http://localhost:8080/health
 
 # increment redis counter (tests api → redis link)
-curl http://localhost:8080/api/hit
+curl http://localhost:8080/hit
 
 # read counter back
-curl http://localhost:8080/api/hits
+curl http://localhost:8080/hits
 ```
 
 ### 6. What to check in the Networks tab
-- `app-net` should show all 3 containers: `nginx`, `api`, `redis`
-- Disconnect `api` from `app-net` → `curl http://localhost:8080/api/hit` should fail with 502
+- `app-net` should show all 3 containers: `gateway`, `api`, `redis`
+- Disconnect `api` from `app-net` → `curl http://localhost:8080/hit` should return 502
 - Reconnect `api` → should work again
 - Disconnect `redis` → api returns 500 (can't reach redis)
 - Reconnect `redis` → counter resumes from where it left off
 
 ## Teardown
+
 ```bash
-docker rm -f nginx api redis
+docker rm -f gateway api redis
 docker network rm app-net
-docker rmi network-test-api network-test-nginx
+docker rmi network-test-gateway network-test-api
 ```
