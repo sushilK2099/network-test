@@ -1,0 +1,8 @@
+{
+  "name": "network-test-api",
+  "version": "1.0.0",
+  "main": "server.js",
+  "dependencies": {
+    "redis": "^4.6.0"
+  }
+}
